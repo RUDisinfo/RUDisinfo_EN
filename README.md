@@ -1,0 +1,154 @@
+# Pro-Russian Disinformation Detection Pipeline
+
+This repository contains a specialized inference pipeline for detecting and classifying pro-Russian disinformation. It utilizes the **MixedBread AI** embedding model to convert text into vectors, followed by two pre-trained **CatBoost** models to assign severity scores and narrative labels.
+
+## Project Structure
+
+```text
+├── Results/
+│   ├── embedding_model/               # Local cache for the HuggingFace model
+│   ├── catboost_tweet_multiclass_model_tuned.cbm  # Model A: Severity Classifier
+│   └── catboost_narrative_model.cbm               # Model B: Narrative Specialist
+├── src/
+│   ├── create_embeddings_from_text.py # Script: Text -> Vector Embeddings
+│   └── run_inference.py               # Script: Embeddings -> Disinfo Predictions
+├── requirements.txt                   # Project dependencies
+└── README.md
+```
+
+## Workflow Overview
+
+This pipeline processes raw tweet text through three distinct stages:
+
+1.  **Embedding Generation:**
+    *   **Model:** `mixedbread-ai/deepset-mxbai-embed-de-large-v1` (via HuggingFace).
+    *   **Method:** Converts input text into 1024-dimensional vectors.
+    *   **Configuration:** Uses `CLS` token pooling (or mean pooling depending on configuration) with a max sequence length of 512.
+    *   *Script:* `src/create_embeddings_from_text.py`
+
+2.  **Severity Classification (Model A):**
+    *   **Input:** 1024-dim Vectors.
+    *   **Model:** `catboost_tweet_multiclass_model_tuned.cbm`
+    *   **Task:** Binary Classification — Clean (0) vs. Disinformation (1-3).
+    *   **Metrics:** Optimized for F1-Score using Ray Tune and Optuna.
+
+3.  **Narrative Classification (Model B):**
+    *   **Input:** Vectors (only for samples where Severity > 0).
+    *   **Model:** `catboost_narrative_model.cbm`
+    *   **Task:** Multi-Class Classification (Narratives A through M).
+    *   **Strategy:** Trained with `SqrtBalanced` class weights to handle rare narratives.
+
+## Models Included
+
+| Model Name | Type | Target | Key Parameters |
+| :--- | :--- | :--- | :--- |
+| **MixedBread AI** | Transformer | Text Embeddings | `deepset-mxbai-embed-de-large-v1` |
+| **Severity Classifier** | CatBoost | Binary (0 vs 1-3) | Loss: `Logloss`, Tuned Depth & Regularization |
+| **Narrative Specialist** | CatBoost | Multi-Class (A-M) | Loss: `MultiClass`, Metric: `TotalF1` (Macro) |
+
+## Setup & Installation
+
+### Prerequisites
+*   Python 3.10+
+*   GPU (CUDA or MPS) recommended for embedding generation.
+
+### Installation
+
+1.  **Clone the repository:**
+    ```bash
+    git clone https://github.com/JacobSKN/RUDisinfo-EN.git
+    cd RUDisinfo-EN
+    ```
+
+2.  **Install Dependencies:**
+    ```bash
+    pip install -r requirements.txt
+    ```
+
+    *Note: If you are using NLTK for the first time, you may need to download stopwords:*
+    ```python
+    import nltk
+    nltk.download('stopwords')
+    nltk.download('punkt')
+    ```
+
+## Usage
+
+### Step 1: Generate Embeddings
+This step loads `mixedbread-ai/deepset-mxbai-embed-de-large-v1`, processes your input CSV, and saves the vector representations.
+
+**Input CSV format:** Must contain a column `original_tweet_text` and `tweet_id`.
+
+```bash
+python src/create_embeddings_from_text.py
+```
+*Note: The script automatically detects CUDA or MPS (Apple Silicon) acceleration.*
+
+### Step 2: Run Inference
+The following Python script demonstrates how to load the generated embeddings and apply the CatBoost models.
+
+```python
+import catboost as cb
+import pandas as pd
+import numpy as np
+
+# 1. Load Models
+severity_model = cb.CatBoostClassifier()
+severity_model.load_model("Results/catboost_tweet_multiclass_model_tuned.cbm")
+
+narrative_model = cb.CatBoostClassifier()
+narrative_model.load_model("Results/catboost_narrative_model.cbm")
+
+# 2. Load Embeddings (Output from Step 1)
+# Ensure columns match: emb_0 ... emb_1023
+df_embeddings = pd.read_csv("Results/tweet_embeddings.csv")
+ids = df_embeddings['tweet_id']
+X = df_embeddings.drop(columns=['tweet_id']) 
+
+# 3. Predict Severity
+severity_preds = severity_model.predict(X)
+severity_probs = severity_model.predict_proba(X)[:, 1]
+
+# 4. Predict Narratives (Conditional)
+# Only classify narratives for tweets flagged as disinformation (Severity > 0)
+disinfo_indices = np.where(severity_preds > 0)[0]
+
+if len(disinfo_indices) > 0:
+    X_disinfo = X.iloc[disinfo_indices]
+    narrative_preds = narrative_model.predict(X_disinfo)
+    
+    # Create Results DataFrame
+    results = pd.DataFrame({
+        'tweet_id': ids.iloc[disinfo_indices],
+        'severity_score': severity_probs[disinfo_indices],
+        'narrative': narrative_preds.flatten()
+    })
+    print(results.head())
+else:
+    print("No disinformation detected.")
+```
+
+## Narrative Class Map
+
+The **Narrative Specialist** maps predictions to the following categories (derived from EUvsDisinfo):
+
+| Code | Narrative Theme |
+| :--- | :--- |
+| **A** | The "Elite" vs. The People |
+| **B** | "Threatened Values" |
+| **C** | Lost Sovereignty / Puppet State |
+| **D** | Imminent Collapse / Failed State |
+| **E** | Hahaganda (Ridicule) |
+| **F-M** | *Specific geopolitical narratives (NATO, War justification, etc.)* |
+
+## Citation & References
+
+*   **Embedding Model:** `mixedbread-ai/deepset-mxbai-embed-de-large-v1` via HuggingFace.
+*   **Taxonomy:** Narrative definitions are derived from  Amanatullah et al., 2023, EUvsDisinfo, NATO StratCom, The Euro-Atlantic Resilience Centre, and Paul and Matthews, 2016.
+*   **Algorithm:** CatBoost: unbiased boosting with categorical features from Prokhorenkova et al. (2017)
+
+---
+
+### Project: **Datengestützte Analyse von Hate Speech und die Auswirkungen der Regulierung in Deutschland**  
+*Funded by Deutsche Stiftung Friedensforschung*  
+**Lead Authors:** *Raphaela Andres*, *Olga Slivko*, *Jacob Schildknecht*, *Katharina Ludwig* and *Heiko Paulheim*  
