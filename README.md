@@ -56,8 +56,8 @@ This pipeline processes raw tweet text through three distinct stages:
 
 1.  **Clone the repository:**
     ```bash
-    git clone https://github.com/JacobSKN/RUDisinfo-EN.git
-    cd RUDisinfo-EN
+    git clone https://github.com/RUDisinfo/RUDisinfo_EN.git
+    cd RUDisinfo_EN
     ```
 
 2.  **Install Dependencies:**
@@ -151,4 +151,4 @@ The **Narrative Specialist** maps predictions to the following categories (deriv
 
 ### Project: **Datengestützte Analyse von Hate Speech und die Auswirkungen der Regulierung in Deutschland**  
 *Funded by Deutsche Stiftung Friedensforschung*  
-**Lead Authors:** *Raphaela Andres*, *Olga Slivko*, *Jacob Schildknecht*, *Katharina Ludwig* and *Heiko Paulheim*  
+**Lead Authors:** *Olga Slivko*, *Raphaela Andres*, *Jacob Schildknecht* and *Heiko Paulheim*  
