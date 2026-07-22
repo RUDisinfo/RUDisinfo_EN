@@ -166,6 +166,15 @@ particular purpose. The authors and contributors do not endorse, authorise, or
 accept responsibility for downstream interpretations, publications, or actions
 based on model outputs.
 
+## License
+
+Unless stated otherwise, the source code in this repository is licensed under
+the [Apache License 2.0](LICENSE).
+
+The trained CatBoost model files in `Results/` are provided for research
+purposes. The training data are not included in this repository. Third-party
+models and dependencies are subject to their respective licences and terms.
+
 ## Citation & References
 
 *   **Embedding Model:** `mixedbread-ai/deepset-mxbai-embed-de-large-v1` via HuggingFace.
