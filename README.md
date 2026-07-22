@@ -143,8 +143,6 @@ The **Narrative Specialist** maps predictions to the following categories (deriv
 
 ## Limitations and Responsible Use
 
-## Limitations and Responsible Use
-
 This repository provides a research-oriented model for classifying text according
 to a project-specific annotation scheme for potentially pro-Russian
 disinformation narratives. Model outputs are probabilistic predictions, not
