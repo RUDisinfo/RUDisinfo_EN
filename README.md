@@ -1,6 +1,6 @@
 # Pro-Russian Disinformation Detection Pipeline
 
-This repository contains a specialized inference pipeline for detecting and classifying pro-Russian disinformation. It utilizes the **MixedBread AI** embedding model to convert text into vectors, followed by two pre-trained **CatBoost** models to assign severity scores and narrative labels.
+This repository contains a research-oriented inference pipeline for generating model-based classifications of text according to a project-specific annotation scheme for potentially pro-Russian disinformation narratives. It utilizes the **MixedBread AI** embedding model to convert text into vectors, followed by two pre-trained **CatBoost** models to assign severity scores and narrative labels.
 
 ## Project Structure
 
@@ -29,7 +29,7 @@ This pipeline processes raw tweet text through three distinct stages:
 2.  **Severity Classification (Model A):**
     *   **Input:** 1024-dim Vectors.
     *   **Model:** `catboost_tweet_multiclass_model_tuned.cbm`
-    *   **Task:** Binary Classification — Clean (0) vs. Disinformation (1-3).
+    *   **Task:** Binary Classification — Clean (0) vs. Disinformation (1-3), according to the project-specific annotation scheme.
     *   **Metrics:** Optimized for F1-Score using Ray Tune and Optuna.
 
 3.  **Narrative Classification (Model B):**
@@ -125,7 +125,7 @@ if len(disinfo_indices) > 0:
     })
     print(results.head())
 else:
-    print("No disinformation detected.")
+    print("No input was classified as positive at the configured decision threshold.")
 ```
 
 ## Narrative Class Map
@@ -140,6 +140,33 @@ The **Narrative Specialist** maps predictions to the following categories (deriv
 | **D** | Imminent Collapse / Failed State |
 | **E** | Hahaganda (Ridicule) |
 | **F-M** | *Specific geopolitical narratives (NATO, War justification, etc.)* |
+
+## Limitations and Responsible Use
+
+## Limitations and Responsible Use
+
+This repository provides a research-oriented model for classifying text according
+to a project-specific annotation scheme for potentially pro-Russian
+disinformation narratives. Model outputs are probabilistic predictions, not
+factual determinations about the accuracy, intent, or origin of content.
+
+The underlying data were collected in 2023. Political discourse, terminology,
+platform dynamics, and disinformation narratives may have changed since then.
+The model has not necessarily been evaluated on data collected after 2023, on
+other platforms, or in other linguistic and political contexts.
+
+Predictions may be affected by missing context, quotations, irony, sarcasm,
+translation, and annotation uncertainty. Results should be reviewed in context
+and must not be used as the sole basis for moderation, sanctions, profiling, or
+decisions affecting individuals. Model outputs must not be used to publicly
+label, accuse, identify, or target individuals, accounts, organisations, or
+groups as disseminators of disinformation.
+
+The software and models are provided for research purposes on an "as is" basis,
+without warranty regarding accuracy, completeness, or suitability for a
+particular purpose. The authors and contributors do not endorse, authorise, or
+accept responsibility for downstream interpretations, publications, or actions
+based on model outputs.
 
 ## Citation & References
 
